@@ -1,0 +1,36 @@
+# Секреты
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+npm-debug.log*
+
+# .NET
+backend/**/bin/
+backend/**/obj/
+backend/**/appsettings.Development.json
+*.user
+*.suo
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker (артефакты локальной сборки, если используете)
+docker-compose.override.yml
+
+# Тесты / coverage
+coverage/
+*.trx

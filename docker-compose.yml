@@ -1,0 +1,48 @@
+services:
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on: [auth, notes, frontend]
+
+  frontend:
+    build: ./frontend
+    # порт наружу не публикуем — доступ только через nginx
+
+  auth:
+    build: ./backend/AuthService
+    environment:
+      - ConnectionStrings__Default=Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};
+      - ConnectionStrings__Redis=redis:6379
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=notebook
+      - Jwt__Audience=notebook
+      - Cors__Origin=${CORS_ORIGIN}
+    depends_on: [mariadb, redis]
+
+  notes:
+    build: ./backend/NotesService
+    environment:
+      - ConnectionStrings__Default=Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=notebook
+      - Jwt__Audience=notebook
+      - Cors__Origin=${CORS_ORIGIN}
+    depends_on: [mariadb]
+
+  mariadb:
+    image: mariadb:11
+    environment:
+      - MARIADB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=notebook
+      - MARIADB_USER=app
+      - MARIADB_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  mariadb_data:

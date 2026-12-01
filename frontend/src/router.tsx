@@ -1,0 +1,21 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { AppLayout } from './components/AppLayout';
+import { RequireAuth } from './auth/RequireAuth';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { NotesPage } from './pages/NotesPage';
+import { NoteDetailPage } from './pages/NoteDetailPage';
+
+export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  {
+    path: '/',
+    element: <RequireAuth><AppLayout /></RequireAuth>,
+    children: [
+      { index: true, element: <Navigate to="/notes" replace /> },
+      { path: 'notes', element: <NotesPage /> },
+      { path: 'notes/:id', element: <NoteDetailPage /> },
+    ],
+  },
+]);
