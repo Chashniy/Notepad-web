@@ -8,7 +8,30 @@ services:
 
   frontend:
     build: ./frontend
-    # порт наружу не публикуем — доступ только через nginx
+
+  migrator-auth:
+    build:
+      context: ./backend/AuthService
+      target: build
+    working_dir: /src
+    command: >
+      sh -c "dotnet ef database update
+      --connection 'Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};'"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  migrator-notes:
+    build:
+      context: ./backend/NotesService
+      target: build
+    working_dir: /src
+    command: >
+      sh -c "dotnet ef database update
+      --connection 'Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};'"
+    depends_on:
+      mariadb:
+        condition: service_healthy
 
   auth:
     build: ./backend/AuthService
@@ -19,7 +42,11 @@ services:
       - Jwt__Issuer=notebook
       - Jwt__Audience=notebook
       - Cors__Origin=${CORS_ORIGIN}
-    depends_on: [mariadb, redis]
+    depends_on:
+      migrator-auth:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   notes:
     build: ./backend/NotesService
@@ -29,7 +56,9 @@ services:
       - Jwt__Issuer=notebook
       - Jwt__Audience=notebook
       - Cors__Origin=${CORS_ORIGIN}
-    depends_on: [mariadb]
+    depends_on:
+      migrator-notes:
+        condition: service_completed_successfully
 
   mariadb:
     image: mariadb:11
@@ -40,6 +69,11 @@ services:
       - MARIADB_PASSWORD=${DB_PASSWORD}
     volumes:
       - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7-alpine
