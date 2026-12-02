@@ -11,7 +11,9 @@ services:
       - frontend
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      network: host
 
   migrator-auth:
     build:
