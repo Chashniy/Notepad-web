@@ -1,10 +1,14 @@
+
 services:
   nginx:
     image: nginx:alpine
     ports: ["80:80"]
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on: [auth, notes, frontend]
+    depends_on:
+      - auth
+      - notes
+      - frontend
 
   frontend:
     build: ./frontend
@@ -13,10 +17,13 @@ services:
     build:
       context: ./backend/AuthService
       target: build
+      network: host
     working_dir: /src
+    environment:
+      ConnectionStrings__Default: "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
     command: >
-      sh -c "dotnet ef database update
-      --connection 'Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};'"
+      dotnet ef database update
+      --connection "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
     depends_on:
       mariadb:
         condition: service_healthy
@@ -25,23 +32,28 @@ services:
     build:
       context: ./backend/NotesService
       target: build
+      network: host
     working_dir: /src
+    environment:
+      ConnectionStrings__Default: "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
     command: >
-      sh -c "dotnet ef database update
-      --connection 'Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};'"
+      dotnet ef database update
+      --connection "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
     depends_on:
       mariadb:
         condition: service_healthy
 
   auth:
-    build: ./backend/AuthService
+    build:
+      context: ./backend/AuthService
+      network: host
     environment:
-      - ConnectionStrings__Default=Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};
-      - ConnectionStrings__Redis=redis:6379
-      - Jwt__Key=${JWT_KEY}
-      - Jwt__Issuer=notebook
-      - Jwt__Audience=notebook
-      - Cors__Origin=${CORS_ORIGIN}
+      ConnectionStrings__Default: "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
+      ConnectionStrings__Redis: redis:6379
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: notebook
+      Jwt__Audience: notebook
+      Cors__Origin: ${CORS_ORIGIN}
     depends_on:
       migrator-auth:
         condition: service_completed_successfully
@@ -49,13 +61,15 @@ services:
         condition: service_started
 
   notes:
-    build: ./backend/NotesService
+    build:
+      context: ./backend/NotesService
+      network: host
     environment:
-      - ConnectionStrings__Default=Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};
-      - Jwt__Key=${JWT_KEY}
-      - Jwt__Issuer=notebook
-      - Jwt__Audience=notebook
-      - Cors__Origin=${CORS_ORIGIN}
+      ConnectionStrings__Default: "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: notebook
+      Jwt__Audience: notebook
+      Cors__Origin: ${CORS_ORIGIN}
     depends_on:
       migrator-notes:
         condition: service_completed_successfully
@@ -63,10 +77,10 @@ services:
   mariadb:
     image: mariadb:11
     environment:
-      - MARIADB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
-      - MARIADB_DATABASE=notebook
-      - MARIADB_USER=app
-      - MARIADB_PASSWORD=${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: notebook
+      MARIADB_USER: app
+      MARIADB_PASSWORD: ${DB_PASSWORD}
     volumes:
       - mariadb_data:/var/lib/mysql
     healthcheck:

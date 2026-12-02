@@ -1,0 +1,4 @@
+.dockerignorebin/
+obj/
+.vs/
+.git/
