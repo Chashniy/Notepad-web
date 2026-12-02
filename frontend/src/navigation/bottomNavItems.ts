@@ -1,7 +1,9 @@
+import { NotebookPen, type LucideIcon } from 'lucide-react';
+
 export interface BottomNavItem {
   id: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   path: string;
 }
 
@@ -9,7 +11,7 @@ export const bottomNavItems: BottomNavItem[] = [
   {
     id: 'notebook',
     label: 'Блокнот',
-    icon: 'https://api.iconify.design/lucide:notebook.svg',
+    icon: NotebookPen,
     path: '/notes',
   },
 ];
