@@ -68,6 +68,7 @@ services:
       network: host
     environment:
       ConnectionStrings__Default: "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
+      ConnectionStrings__Redis: redis:6379
       Jwt__Key: ${JWT_KEY}
       Jwt__Issuer: notebook
       Jwt__Audience: notebook
@@ -75,6 +76,8 @@ services:
     depends_on:
       migrator-notes:
         condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   mariadb:
     image: mariadb:11
