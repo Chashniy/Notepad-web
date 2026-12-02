@@ -1,19 +1,23 @@
+
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import { apiFetch } from '../api/client';
 
 interface AuthState {
   token: string | null;
   username: string | null;
   login: (token: string, username: string) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(
-    () => localStorage.getItem('token'));
+    () => localStorage.getItem('token')
+  );
   const [username, setUsername] = useState<string | null>(
-    () => localStorage.getItem('username'));
+    () => localStorage.getItem('username')
+  );
 
   const login = (t: string, u: string) => {
     localStorage.setItem('token', t);
@@ -22,11 +26,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsername(u);
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('username');
-    setToken(null);
-    setUsername(null);
+  const logout = async () => {
+    try {
+      await apiFetch<void>('/api/auth/logout', {
+        method: 'POST',
+      });
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('username');
+      setToken(null);
+      setUsername(null);
+    }
   };
 
   return (

@@ -1,10 +1,14 @@
+
+using System.IdentityModel.Tokens.Jwt;
 using AuthService.Data;
 using AuthService.Dtos;
 using AuthService.Models;
 using AuthService.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace AuthService.Controllers;
 
@@ -14,12 +18,17 @@ public class AuthController : ControllerBase
 {
     private readonly AuthDbContext _db;
     private readonly TokenService _tokens;
+    private readonly IDistributedCache _cache;
     private readonly PasswordHasher<User> _hasher = new();
 
-    public AuthController(AuthDbContext db, TokenService tokens)
+    public AuthController(
+        AuthDbContext db,
+        TokenService tokens,
+        IDistributedCache cache)
     {
         _db = db;
         _tokens = tokens;
+        _cache = cache;
     }
 
     [HttpPost("register")]
@@ -27,6 +36,7 @@ public class AuthController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(dto.Username) || dto.Username.Length < 3)
             return BadRequest("Username too short");
+
         if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 6)
             return BadRequest("Password too short");
 
@@ -46,11 +56,43 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Login(LoginDto dto)
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == dto.Username);
-        if (user is null) return Unauthorized();
+        if (user is null)
+            return Unauthorized();
 
         var result = _hasher.VerifyHashedPassword(user, user.PasswordHash, dto.Password);
-        if (result == PasswordVerificationResult.Failed) return Unauthorized();
+        if (result == PasswordVerificationResult.Failed)
+            return Unauthorized();
 
         return Ok(new AuthResponse(_tokens.Create(user), user.Username));
+    }
+
+    [Authorize]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        var jti = User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+        var expValue = User.FindFirst(JwtRegisteredClaimNames.Exp)?.Value;
+
+        if (string.IsNullOrEmpty(jti) ||
+            !long.TryParse(expValue, out var exp))
+        {
+            return Unauthorized();
+        }
+
+        var ttlSeconds = exp - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        if (ttlSeconds > 0)
+        {
+            await _cache.SetStringAsync(
+                $"revoked:{jti}",
+                "1",
+                new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(ttlSeconds)
+                },
+                HttpContext.RequestAborted);
+        }
+
+        return NoContent();
     }
 }
