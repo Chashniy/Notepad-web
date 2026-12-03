@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using NotesService.Data;
-using NotesService.Dtos;
-using NotesService.Models;
+using WorkspaceService.Data;
+using WorkspaceService.Dtos;
+using WorkspaceService.Models;
 
-namespace NotesService.Controllers;
+namespace WorkspaceService.Controllers;
 
 [ApiController]
 [Route("api/notes")]

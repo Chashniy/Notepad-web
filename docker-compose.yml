@@ -7,7 +7,7 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - auth
-      - notes
+      - workspace
       - frontend
 
   frontend:
@@ -30,9 +30,9 @@ services:
       mariadb:
         condition: service_healthy
 
-  migrator-notes:
+  migrator-workspace:
     build:
-      context: ./backend/NotesService
+      context: ./backend/WorkspaceService
       target: build
       network: host
     working_dir: /src
@@ -62,9 +62,9 @@ services:
       redis:
         condition: service_started
 
-  notes:
+  workspace:
     build:
-      context: ./backend/NotesService
+      context: ./backend/WorkspaceService
       network: host
     environment:
       ConnectionStrings__Default: "Server=mariadb;Database=notebook;Uid=app;Pwd=${DB_PASSWORD};"
@@ -74,7 +74,7 @@ services:
       Jwt__Audience: notebook
       Cors__Origin: ${CORS_ORIGIN}
     depends_on:
-      migrator-notes:
+      migrator-workspace:
         condition: service_completed_successfully
       redis:
         condition: service_started

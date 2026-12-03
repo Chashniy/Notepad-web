@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.IdentityModel.Tokens;
-using NotesService.Data;
+using WorkspaceService.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 

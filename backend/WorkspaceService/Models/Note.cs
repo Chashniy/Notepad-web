@@ -1,4 +1,4 @@
-namespace NotesService.Models;
+namespace WorkspaceService.Models;
 
 public class Note
 {

@@ -44,12 +44,12 @@
 |---|---|
 | Frontend | Пользовательский интерфейс |
 | AuthService | Регистрация, авторизация и управление JWT |
-| NotesService | Работа с заметками |
+| WorkspaceService | Работа с заметками |
 | MariaDB | Хранение пользователей и заметок |
 | Redis | Хранение blacklist отозванных токенов |
 | Nginx | Единая точка входа и маршрутизация запросов |
 | migrator-auth | Применение миграций AuthService |
-| migrator-notes | Применение миграций NotesService |
+| migrator-workspace | Применение миграций WorkspaceService |
 
 Frontend и backend-сервисы запускаются в отдельных Docker-контейнерах. Внешние HTTP-запросы поступают через Nginx, который перенаправляет их соответствующим компонентам.
 
@@ -114,7 +114,7 @@ docker compose down
 Миграции разделены между двумя сервисами:
 
 - `migrator-auth` — миграции AuthService.
-- `migrator-notes` — миграции NotesService.
+- `migrator-workspace` — миграции WorkspaceService.
 
 Применение миграций выполняется отдельными контейнерами, описанными в Docker Compose.
 
@@ -122,7 +122,7 @@ docker compose down
 
 ```bash
 docker compose logs migrator-auth
-docker compose logs migrator-notes
+docker compose logs migrator-workspace
 ```
 
 Такое разделение позволяет независимо управлять схемами баз данных соответствующих сервисов.
@@ -140,7 +140,7 @@ docker compose logs migrator-notes
 1. При авторизации AuthService выдаёт JWT с уникальным идентификатором `jti`.
 2. При завершении сессии AuthService добавляет идентификатор токена в Redis.
 3. Для записи устанавливается TTL, соответствующий оставшемуся времени жизни JWT.
-4. AuthService и NotesService проверяют наличие идентификатора токена в blacklist.
+4. AuthService и WorkspaceService проверяют наличие идентификатора токена в blacklist.
 5. Если токен отозван, запрос отклоняется с ответом `401 Unauthorized`.
 6. После истечения срока действия токена запись автоматически удаляется из Redis.
 
@@ -152,7 +152,7 @@ Redis используется как общее хранилище отозва
 
 Проверка выполнялась с использованием одного JWT до и после завершения сессии.
 
-До выхода из аккаунта запрос к NotesService возвращал:
+До выхода из аккаунта запрос к WorkspaceService возвращал:
 
 ```text
 200 OK
@@ -227,7 +227,7 @@ redis-cli TTL <key>
 
 Для проверки корректности blacklist использовался один и тот же JWT.
 
-До завершения сессии запрос к NotesService успешно выполнялся и возвращал `200 OK`. После завершения сессии повторный запрос с тем же токеном возвращал `401 Unauthorized`.
+До завершения сессии запрос к WorkspaceService успешно выполнялся и возвращал `200 OK`. После завершения сессии повторный запрос с тем же токеном возвращал `401 Unauthorized`.
 
 Дополнительно проверялось наличие записи в Redis и её TTL.
 
@@ -252,7 +252,7 @@ docker compose up -d --force-recreate nginx
 Для независимого применения миграций были предусмотрены два отдельных контейнера:
 
 - `migrator-auth`;
-- `migrator-notes`.
+- `migrator-workspace`.
 
 Это позволяет выполнять миграции соответствующих сервисов независимо друг от друга.
 
@@ -262,7 +262,7 @@ docker compose up -d --force-recreate nginx
 Notepad-web/
 ├── backend/
 │   ├── AuthService/
-│   └── NotesService/
+│   └── WorkspaceService/
 ├── frontend/
 ├── docker-compose.yml
 ├── nginx.conf
@@ -273,6 +273,6 @@ Notepad-web/
 
 - Для сохранения данных MariaDB используется Docker volume.
 - Redis используется для хранения отозванных JWT.
-- Миграции AuthService и NotesService выполняются независимо.
+- Миграции AuthService и WorkspaceService выполняются независимо.
 - Nginx выступает единой точкой входа для frontend и backend.
 - Секреты и параметры подключения в рабочем окружении должны задаваться через конфигурацию окружения, а не храниться в открытом виде в исходном коде.

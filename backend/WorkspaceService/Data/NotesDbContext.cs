@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using NotesService.Models;
+using WorkspaceService.Models;
 
-namespace NotesService.Data;
+namespace WorkspaceService.Data;
 
 public class NotesDbContext : DbContext
 {
