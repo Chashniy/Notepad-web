@@ -1,4 +1,8 @@
-import { NotebookPen, type LucideIcon } from 'lucide-react';
+import {
+  NotebookPen,
+  ListChecks,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface BottomNavItem {
   id: string;
@@ -13,5 +17,11 @@ export const bottomNavItems: BottomNavItem[] = [
     label: 'Блокнот',
     icon: NotebookPen,
     path: '/notes',
+  },
+  {
+    id: 'checklist',
+    label: 'Чеклист',
+    icon: ListChecks,
+    path: '/checklist',
   },
 ];

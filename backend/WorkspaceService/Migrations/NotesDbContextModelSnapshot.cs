@@ -22,6 +22,55 @@ namespace WorkspaceService.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("WorkspaceService.Models.ChecklistItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ChecklistItems");
+                });
+
+            modelBuilder.Entity("WorkspaceService.Models.ChecklistItemNote", b =>
+                {
+                    b.Property<Guid>("ChecklistItemId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("ChecklistItemId", "NoteId");
+
+                    b.HasIndex("NoteId");
+
+                    b.ToTable("ChecklistItemNotes");
+                });
+
             modelBuilder.Entity("WorkspaceService.Models.Note", b =>
                 {
                     b.Property<Guid>("Id")
@@ -51,6 +100,21 @@ namespace WorkspaceService.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Notes");
+                });
+
+            modelBuilder.Entity("WorkspaceService.Models.ChecklistItemNote", b =>
+                {
+                    b.HasOne("WorkspaceService.Models.ChecklistItem", null)
+                        .WithMany()
+                        .HasForeignKey("ChecklistItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WorkspaceService.Models.Note", null)
+                        .WithMany()
+                        .HasForeignKey("NoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
