@@ -6,6 +6,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { NotesPage } from './pages/NotesPage';
 import { ChecklistPage } from './pages/ChecklistPage';
 import { NoteDetailPage } from './pages/NoteDetailPage';
+import { ChecklistDetailPage } from './pages/ChecklistDetailPage';
 
 
 export const router = createBrowserRouter([
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
       { path: 'notes', element: <NotesPage /> },
       { path: 'checklist', element: <ChecklistPage /> },
       { path: 'notes/:id', element: <NoteDetailPage /> },
+      { path: 'checklist/:id', element: <ChecklistDetailPage /> },
     ],
   },
 ]);

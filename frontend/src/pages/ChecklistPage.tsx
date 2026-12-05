@@ -1,11 +1,20 @@
 
 import { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Plus,
+  X,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
+
 import { checklistApi } from '../api/checklistApi';
 import type { ChecklistItem } from '../types/checklist';
 import { useDebounce } from '../hooks/useDebounce';
 
 export function ChecklistPage() {
+  const navigate = useNavigate();
+
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -15,6 +24,10 @@ export function ChecklistPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(
+    new Set()
+  );
 
   const debouncedQ = useDebounce(q);
 
@@ -74,13 +87,30 @@ export function ChecklistPage() {
       setItems(current =>
         current.map(currentItem =>
           currentItem.id === item.id
-            ? { ...currentItem, isCompleted: !item.isCompleted }
+            ? {
+                ...currentItem,
+                isCompleted: !item.isCompleted,
+              }
             : currentItem
         )
       );
     } catch {
       setError('Не удалось изменить статус записи.');
     }
+  };
+
+  const toggleExpanded = (itemId: string) => {
+    setExpandedItems(current => {
+      const next = new Set(current);
+
+      if (next.has(itemId)) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+
+      return next;
+    });
   };
 
   return (
@@ -161,11 +191,16 @@ export function ChecklistPage() {
               className={`checklist-card ${
                 item.isCompleted ? 'checklist-card--completed' : ''
               }`}
+              onClick={() => navigate(`/checklist/${item.id}`)}
             >
-              <label className="checklist-card__checkbox">
+              <label
+                className="checklist-card__checkbox"
+                onClick={event => event.stopPropagation()}
+              >
                 <input
                   type="checkbox"
                   checked={item.isCompleted}
+                  onClick={event => event.stopPropagation()}
                   onChange={() => toggleCompletion(item)}
                 />
               </label>
@@ -178,9 +213,44 @@ export function ChecklistPage() {
                 )}
 
                 {item.notes.length > 0 && (
-                  <span className="checklist-card__notes">
-                    Прикреплено заметок: {item.notes.length}
-                  </span>
+                  <div className="checklist-card__attachments">
+                    <button
+                      type="button"
+                      className="checklist-card__expand"
+                      onClick={event => {
+                        event.stopPropagation();
+                        toggleExpanded(item.id);
+                      }}
+                      aria-expanded={expandedItems.has(item.id)}
+                    >
+                      {expandedItems.has(item.id) ? (
+                        <ChevronUp size={16} />
+                      ) : (
+                        <ChevronDown size={16} />
+                      )}
+
+                      Прикреплено заметок: {item.notes.length}
+                    </button>
+
+                    {expandedItems.has(item.id) && (
+                      <div className="checklist-card__attached-list">
+                        {item.notes.map(note => (
+                          <article
+                            key={note.id}
+                            className="checklist-card__attached-note"
+                          >
+                            <h4>
+                              {note.title || '(без названия)'}
+                            </h4>
+
+                            <p>
+                              {note.content || 'Заметка пуста.'}
+                            </p>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             </li>
